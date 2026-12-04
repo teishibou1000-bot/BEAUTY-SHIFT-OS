@@ -105,6 +105,7 @@
   </div>
 </section>
 
+{% if materials %}<p><a class="btn-ghost" href="{{ url_for('main.script_page', pid=project.id) }}">次へ: 台本 →</a></p>{% endif %}
 <script src="{{ url_for('static', filename='upload.js') }}"></script>
 <script src="{{ url_for('static', filename='analyze.js') }}"></script>
 {% endblock %}

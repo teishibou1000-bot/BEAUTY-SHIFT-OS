@@ -19,10 +19,10 @@ import subprocess
 import tempfile
 from typing import Callable
 
-import requests
 from PIL import Image, ImageOps
 
 from . import materials as M
+from .llm import LLMError, call_claude
 from .storage import Storage
 
 PROCESS_STEPS = [
@@ -174,17 +174,10 @@ def claude_classifier(api_key: str, model: str) -> Classifier:
                 "type": "base64", "media_type": "image/jpeg",
                 "data": base64.b64encode(jpg).decode()}})
         content.append({"type": "text", "text": build_prompt(context, len(frames))})
-        r = requests.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": api_key, "anthropic-version": "2023-06-01",
-                     "content-type": "application/json"},
-            json={"model": model, "max_tokens": 800,
-                  "messages": [{"role": "user", "content": content}]},
-            timeout=120,
-        )
-        if r.status_code != 200:
-            raise AnalysisError(f"AI解析に失敗しました(HTTP {r.status_code}): {r.text[:200]}")
-        text = "".join(b.get("text", "") for b in r.json().get("content", []))
+        try:
+            text = call_claude(api_key, model, content, max_tokens=800)
+        except LLMError as e:
+            raise AnalysisError(str(e)) from e
         return parse_result(text)
     return classify
 

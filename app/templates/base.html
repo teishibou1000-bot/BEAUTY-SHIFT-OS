@@ -11,6 +11,14 @@
   <a href="{{ url_for('main.index') }}" class="logo">BEAUTY <span>SHIFT</span></a>
   <span class="backend">保存先: {{ 'Cloudflare R2' if backend == 'r2' else 'ローカル(開発用)' }}</span>
 </header>
+{% if project is defined and nav is defined %}
+<nav class="stepnav">
+  <a href="{{ url_for('main.project', pid=project.id) }}" class="{{ 'on' if nav == 'materials' }}"><b>1</b>素材</a>
+  <a href="{{ url_for('main.script_page', pid=project.id) }}" class="{{ 'on' if nav == 'script' }}"><b>2</b>台本</a>
+  <a href="{{ url_for('main.record_page', pid=project.id) }}" class="{{ 'on' if nav == 'record' }}"><b>3</b>録音</a>
+  <a href="{{ url_for('main.render_page', pid=project.id) }}" class="{{ 'on' if nav == 'render' }}"><b>4</b>編集・確認</a>
+</nav>
+{% endif %}
 <main>
 {% block content %}{% endblock %}
 </main>

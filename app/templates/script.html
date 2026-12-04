@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}台本 | {{ project.title }}{% endblock %}
+{% block content %}
+<h1>台本</h1>
+<p class="muted small">{{ project.title }}</p>
+
+<section class="card">
+  <h2>施術メモ・薬剤情報</h2>
+  <p class="muted small">ここに書いた内容だけが、薬剤名や数値として台本に使われます。AIが薬剤情報を作ることはありません。</p>
+  <form method="post" action="{{ url_for('main.save_facts', pid=project.id) }}" class="stack">
+    <textarea name="facts" rows="6" placeholder="例: 薬剤はA社のアルカリカラー(〇トーン)、根元は〇〇分放置。白髪率は約3割。ハイライトは入れずに明度差を残す、など">{{ project.facts or '' }}</textarea>
+    <button type="submit" class="secondary">メモを保存</button>
+  </form>
+</section>
+
+<section class="card slim">
+  {% if ai_ready %}
+    <button id="generate" data-pid="{{ project.id }}" data-has="{{ 1 if script else 0 }}">
+      {{ 'AIで台本を作り直す' if script else 'AIで台本を作る' }}</button>
+    <p id="gen-msg" class="muted small">素材の分類と施術メモをもとに、構成・ナレーション・ショート3本・タイトル・概要欄を作ります(1〜2分)。</p>
+  {% else %}
+    <p class="muted small">AIの設定がありません(.env の ANTHROPIC_API_KEY)。</p>
+  {% endif %}
+</section>
+
+{% if script %}
+  {% set total = namespace(v=0) %}
+  {% for s in script.sections %}{% set total.v = total.v + est(s.narration) %}{% endfor %}
+  <p class="muted small">セクション {{ script.sections|length }}個 ・ 読み上げ目安 約{{ (total.v // 60)|int }}分{{ (total.v % 60)|int }}秒</p>
+
+  {% if notes %}
+  <section class="card warnbox"><h2>確認してください</h2>
+    <ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul></section>
+  {% endif %}
+
+  <form id="script-form" data-pid="{{ project.id }}">
+  <section class="card">
+    <h2>YouTube</h2>
+    <label>タイトル<input name="youtube_title" value="{{ script.youtube_title }}" maxlength="100"></label>
+    {% if script.title_candidates %}<p class="muted small">候補: {{ script.title_candidates|join(' / ') }}</p>{% endif %}
+    <label>サムネイルの文字(2行まで)<textarea name="thumbnail_text" rows="2">{{ script.thumbnail_text }}</textarea></label>
+  </section>
+
+  <h2>ナレーション</h2>
+  {% for s in script.sections %}
+  <section class="card section" data-sid="{{ s.id }}">
+    <div class="head-row"><span class="badge">{{ loop.index }}. {{ parts.get(s.part, s.part) }}</span>
+      <span class="muted small est">約{{ est(s.narration)|int }}秒</span></div>
+    <label>見出し<input class="f-heading" value="{{ s.heading }}" maxlength="40"></label>
+    <label>原稿<textarea class="f-narration autosize" rows="5">{{ s.narration }}</textarea></label>
+    <div class="mats">
+      {% for mid in s.material_ids %}{% set m = mats.get(mid) %}{% if m %}
+        <img src="{{ m.thumb_url or '' }}" alt="" title="{{ m.original_name }}">{% endif %}{% endfor %}
+    </div>
+    <details><summary class="small">使う映像を変える</summary>
+      <div class="pick">
+      {% for mid, m in mats.items() if m.status == 'uploaded' %}
+        <label class="pick-item"><input type="checkbox" class="f-mat" value="{{ mid }}" {{ 'checked' if mid in s.material_ids }}>
+          {% if m.thumb_url %}<img src="{{ m.thumb_url }}" alt="">{% endif %}<span class="small">{{ m.original_name }}</span></label>
+      {% endfor %}
+      </div>
+    </details>
+    {% if s.audio %}<p class="small muted">録音済み{% if s.audio.stale %}(原稿を変えたので録り直し推奨){% endif %}</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  <h2>ショート動画</h2>
+  {% for sh in script.shorts %}
+  <section class="card short" data-i="{{ loop.index0 }}">
+    <span class="badge">ショート{{ loop.index }}</span>
+    <label>タイトル<input class="f-title" value="{{ sh.title }}"></label>
+    <label>冒頭3秒の文字<input class="f-hook" value="{{ sh.hook }}" maxlength="30"></label>
+    <label>キャプション<textarea class="f-caption autosize" rows="3">{{ sh.caption }}</textarea></label>
+    <p class="muted small">使うナレーション: {% for x in sh.section_ids %}{% for s in script.sections if s.id == x %}「{{ s.heading or s.id }}」{% endfor %}{% endfor %}</p>
+  </section>
+  {% endfor %}
+
+  <section class="card">
+    <h2>概要欄</h2>
+    <textarea name="description" class="autosize" rows="8">{{ script.description }}</textarea>
+    <label>ハッシュタグ(スペース区切り)<input name="hashtags" value="{{ script.hashtags|join(' ') }}"></label>
+  </section>
+
+  <div class="sticky-bar"><button type="submit" id="save">保存</button><span id="save-msg" class="small muted"></span></div>
+  </form>
+  <p><a class="btn-ghost" href="{{ url_for('main.record_page', pid=project.id) }}">次へ: 録音 →</a></p>
+{% endif %}
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}

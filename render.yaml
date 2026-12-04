@@ -1,0 +1,26 @@
+# Render のブループリント(docs/DEPLOY.md 参照)
+# キーの値はここに書かず、Renderの画面で入力する(sync: false)
+services:
+  - type: web
+    name: beauty-shift-os
+    runtime: docker
+    plan: standard        # 動画編集に2GB以上のメモリが必要。free / starter では足りません
+    branch: feature/material-upload   # mainにマージしたら main に変更
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_PASSWORD
+        sync: false
+      - key: STORAGE_BACKEND
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: beauty-shift-media
+      - key: ANTHROPIC_API_KEY
+        sync: false

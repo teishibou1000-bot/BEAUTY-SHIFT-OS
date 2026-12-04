@@ -103,7 +103,11 @@ class R2Storage(Storage):
                           region=self.region, expires=3600)
         return {"url": url, "method": "PUT", "headers": {"Content-Type": content_type}}
 
-    def download_url(self, key: str, expires: int = 3600) -> str:
+    def download_url(self, key: str, expires: int = 3600, filename: str | None = None) -> str:
+        extra = None
+        if filename:
+            from urllib.parse import quote
+            extra = {"response-content-disposition": f"attachment; filename*=UTF-8''{quote(filename)}"}
         return presign_url(method="GET", host=self.host, path=self._path(key),
                            access_key=self.access_key, secret_key=self.secret_key,
-                           region=self.region, expires=expires)
+                           region=self.region, expires=expires, extra_query=extra)

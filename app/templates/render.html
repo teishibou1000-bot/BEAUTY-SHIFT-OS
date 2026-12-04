@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}編集・確認 | {{ project.title }}{% endblock %}
+{% block content %}
+<h1>編集・確認</h1>
+{% if not script %}
+  <p class="muted">先に台本を作ってください。</p>
+{% else %}
+<section class="card" id="render-box" data-pid="{{ project.id }}" data-state="{{ st.state or '' }}">
+  <h2>クラウドで自動編集</h2>
+  {% if missing %}
+    <p class="small warn-text">未録音のセクションが{{ missing|length }}個あります。今編集すると、その部分は無音の仮編集になります。</p>
+  {% endif %}
+  <details class="small"><summary>BGM(任意){% if project.bgm_key %} ・ 設定済み{% endif %}</summary>
+    <p class="muted small">著作権フリー・利用許諾のあるBGMだけを使ってください。音量は小さく自動調整します。</p>
+    <input type="file" id="bgm" accept="audio/*"><span id="bgm-msg" class="small muted"></span>
+  </details>
+  <button id="start" {{ 'disabled' if st.state == 'running' }}>
+    {{ '編集中…' if st.state == 'running' else ('もう一度編集する' if st.outputs else '長尺+ショート3本を作る') }}</button>
+  <p id="step" class="small muted">{% if st.state == 'running' %}{{ st.step }}{% elif st.state == 'error' %}<span class="error">失敗: {{ st.error }}</span>{% else %}iPhoneを閉じても編集は続きます。長尺は数分〜十数分かかります。{% endif %}</p>
+</section>
+
+{% set out = st.outputs %}
+{% if out and out.long %}
+  {% if out.draft %}<p class="small warn-text">仮編集です(ナレーション未録音のセクションあり)。</p>{% endif %}
+  <section class="card">
+    <div class="head-row"><h2>長尺 v{{ out.version }}</h2><span class="muted small">{{ (out.long.duration // 60)|int }}分{{ (out.long.duration % 60)|int }}秒</span></div>
+    <video src="{{ out.long.url }}" {% if out.thumbnail %}poster="{{ out.thumbnail.url }}"{% endif %} controls playsinline preload="metadata" class="player wide"></video>
+    <a class="btn-ghost" href="{{ out.long.dl }}">長尺を保存</a>
+  </section>
+
+  <section class="card">
+    <h2>ショート</h2>
+    <div class="shorts">
+    {% for sh in out.shorts %}
+      <div>
+        <video src="{{ sh.url }}#t=0.5" controls playsinline preload="metadata" class="player tall"></video>
+        <div class="small">{{ sh.title }}</div>
+        <div class="muted small">{{ sh.duration }}秒</div>
+        <a class="btn-ghost small" href="{{ sh.dl }}">保存</a>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  {% if out.thumbnail %}
+  <section class="card">
+    <h2>サムネイル</h2>
+    <img src="{{ out.thumbnail.url }}" alt="" class="thumb">
+    <a class="btn-ghost" href="{{ out.thumbnail.dl }}">サムネイルを保存</a>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>投稿用の文章</h2>
+    <div class="copy-block"><div class="label">タイトル</div><div class="copy-text">{{ script.youtube_title }}</div><button class="secondary copy">コピー</button></div>
+    <div class="copy-block"><div class="label">概要欄</div><div class="copy-text pre">{{ script.description }}
+
+{{ script.hashtags|join(' ') }}</div><button class="secondary copy">コピー</button></div>
+    {% for sh in script.shorts %}
+    <div class="copy-block"><div class="label">ショート{{ loop.index }}</div><div class="copy-text pre">{{ sh.title }}{% if sh.caption %}
+{{ sh.caption }}{% endif %}
+{{ sh.hashtags|join(' ') }}</div><button class="secondary copy">コピー</button></div>
+    {% endfor %}
+  </section>
+
+  <section class="card" id="review" data-pid="{{ project.id }}">
+    <h2>公開前の最終確認</h2>
+    <ul class="small checklist">
+      <li>薬剤名・数値が施術メモと合っている</li>
+      <li>お客様の顔・名前など個人情報が映っていない</li>
+      <li>公開同意を取った素材だけが使われている</li>
+      <li>誇張した表現や効果の断定がない</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="approved" {{ 'checked' if project.approved }}> 上の内容をすべて確認しました</label>
+    <button id="posted" class="secondary" {{ 'disabled' if not project.approved or project.status == '投稿済み' }}>
+      {{ '投稿済み' if project.status == '投稿済み' else 'YouTubeに投稿したら押す' }}</button>
+    <p id="review-msg" class="small muted"></p>
+  </section>
+{% endif %}
+{% endif %}
+<script src="{{ url_for('static', filename='render.js') }}"></script>
+{% endblock %}

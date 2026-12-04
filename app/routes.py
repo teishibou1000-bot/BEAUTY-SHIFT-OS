@@ -42,7 +42,7 @@ def project(pid):
     return render_template("project.html", project=p, materials=mats,
                            categories=M.CATEGORIES, steps=A.PROCESS_STEPS,
                            ai_ready=current_app.extensions.get("classifier") is not None,
-                           backend=store().name)
+                           nav="materials", backend=store().name)
 
 
 def _with_urls(mats):
@@ -65,7 +65,7 @@ def timeline(pid):
         abort(404)
     org = A.organize(_with_urls(M.list_materials(store(), pid)))
     return render_template("timeline.html", project=p, org=org, categories=M.CATEGORIES,
-                           backend=store().name)
+                           nav="materials", backend=store().name)
 
 
 @bp.post("/api/projects/<pid>/materials/<mid>/analyze")
@@ -138,4 +138,5 @@ def media(key):
     path = s.local_path(key)
     if not path:
         abort(404)
-    return send_file(path, conditional=True)
+    dl = request.args.get("dl")
+    return send_file(path, conditional=True, as_attachment=bool(dl), download_name=dl or None)

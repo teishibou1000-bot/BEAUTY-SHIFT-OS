@@ -96,9 +96,12 @@ class LocalStorage(Storage):
         tmp.replace(p)
         return total
 
-    def download_url(self, key: str, expires: int = 3600) -> str:
+    def download_url(self, key: str, expires: int = 3600, filename: str | None = None) -> str:
         exp = int(time.time()) + expires
-        return f"/media/{quote(key)}?exp={exp}&sig={self.sign(key, exp)}"
+        url = f"/media/{quote(key)}?exp={exp}&sig={self.sign(key, exp)}"
+        if filename:
+            url += "&dl=" + quote(filename)
+        return url
 
     def local_path(self, key: str) -> str | None:
         p = self._path(key)

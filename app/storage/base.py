@@ -48,7 +48,8 @@ class Storage(ABC):
         """ブラウザが直接ファイルを送るための {url, method, headers} を返す。"""
 
     @abstractmethod
-    def download_url(self, key: str, expires: int = 3600) -> str: ...
+    def download_url(self, key: str, expires: int = 3600, filename: str | None = None) -> str:
+        """filename を渡すと「保存」用(ダウンロード)のURLになる。"""
 
     def local_path(self, key: str) -> str | None:
         """ローカルにファイルがある場合のみパスを返す(解析処理用)。"""

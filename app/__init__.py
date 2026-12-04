@@ -23,6 +23,7 @@ def load_config() -> dict:
         "MAX_UPLOAD_MB": int(os.environ.get("MAX_UPLOAD_MB", "4096")),
         "ANTHROPIC_API_KEY": os.environ.get("ANTHROPIC_API_KEY", ""),
         "ANALYSIS_MODEL": os.environ.get("ANALYSIS_MODEL", "claude-sonnet-5-5"),
+        "SCRIPT_MODEL": os.environ.get("SCRIPT_MODEL", "claude-opus-5-5"),
     }
     return cfg
 
@@ -47,6 +48,15 @@ def create_app(overrides: dict | None = None) -> Flask:
     else:
         app.extensions["classifier"] = None
 
+    # 台本生成AI。テストでは SCRIPT_WRITER を差し替える
+    from .script_gen import claude_writer
+    if cfg.get("SCRIPT_WRITER"):
+        app.extensions["script_writer"] = cfg["SCRIPT_WRITER"]
+    elif cfg["ANTHROPIC_API_KEY"]:
+        app.extensions["script_writer"] = claude_writer(cfg["ANTHROPIC_API_KEY"], cfg["SCRIPT_MODEL"])
+    else:
+        app.extensions["script_writer"] = None
+
     @app.before_request
     def _auth():
         # 署名付きのローカルアップロード/閲覧はパスワード不要(署名で守る)
@@ -66,5 +76,6 @@ def create_app(overrides: dict | None = None) -> Flask:
         return Response("ログインが必要です", 401, {"WWW-Authenticate": 'Basic realm="BEAUTY SHIFT"'})
 
     from .routes import bp
+    from . import production  # noqa: F401  台本・録音・編集・確認の画面
     app.register_blueprint(bp)
     return app

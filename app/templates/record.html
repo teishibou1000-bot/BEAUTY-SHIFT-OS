@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}録音 | {{ project.title }}{% endblock %}
+{% block content %}
+<h1>ナレーション録音</h1>
+{% if not script %}
+  <p class="muted">先に台本を作ってください。</p>
+{% else %}
+  {% set done = script.sections|selectattr('audio')|list|length %}
+  <p class="muted small">{{ done }}/{{ script.sections|length }}セクション録音済み。セクションごとに録音します。静かな場所で、iPhoneを口から20cmほど離して読んでください。</p>
+  <p id="rec-support" class="error small" hidden>このブラウザでは録音できません。HTTPSで公開した管理画面をSafariで開いてください。下の「ファイルから」でボイスメモの音声も使えます。</p>
+
+  {% for s in script.sections %}
+  <section class="card rec" data-pid="{{ project.id }}" data-sid="{{ s.id }}">
+    <div class="head-row">
+      <span class="badge">{{ loop.index }}. {{ parts.get(s.part, s.part) }}</span>
+      <span class="small rec-state {{ 'ok' if s.audio and not s.audio.stale }}">
+        {% if s.audio %}{{ '録り直し推奨' if s.audio.stale else '録音済み' }} {{ s.audio.duration }}秒{% else %}未録音(目安 {{ est(s.narration)|int }}秒){% endif %}
+      </span>
+    </div>
+    {% if s.heading %}<div class="small muted">{{ s.heading }}</div>{% endif %}
+    <p class="prompter">{{ s.narration }}</p>
+    {% if s.audio %}<audio class="saved" controls preload="none" src="{{ s.audio.url }}"></audio>{% endif %}
+    <div class="rec-controls">
+      <button type="button" class="rec-btn">● 録音</button>
+      <span class="timer small muted"></span>
+    </div>
+    <div class="rec-review" hidden>
+      <audio class="take" controls></audio>
+      <div class="row-btns"><button type="button" class="save-btn">この録音を使う</button>
+        <button type="button" class="secondary retry-btn">録り直す</button></div>
+    </div>
+    <label class="small file-in">ファイルから<input type="file" class="file-btn" accept="audio/*"></label>
+    <p class="msg small muted"></p>
+  </section>
+  {% endfor %}
+  <p><a class="btn-ghost" href="{{ url_for('main.render_page', pid=project.id) }}">次へ: 編集・確認 →</a></p>
+{% endif %}
+<script src="{{ url_for('static', filename='record.js') }}"></script>
+{% endblock %}
