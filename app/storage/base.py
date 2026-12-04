@@ -16,6 +16,27 @@ class Storage(ABC):
     def get_json(self, key: str) -> Any | None: ...
 
     @abstractmethod
+    def put_bytes(self, key: str, data: bytes, content_type: str) -> None: ...
+
+    @abstractmethod
+    def get_bytes(self, key: str) -> bytes | None: ...
+
+    @abstractmethod
+    def delete(self, key: str) -> None: ...
+
+    def fetch_to_file(self, key: str, dest: str) -> str:
+        """解析のために元ファイルを手元に置く。ローカル保存ならそのままのパスを返す。"""
+        p = self.local_path(key)
+        if p:
+            return p
+        data = self.get_bytes(key)
+        if data is None:
+            raise FileNotFoundError(key)
+        with open(dest, "wb") as f:
+            f.write(data)
+        return dest
+
+    @abstractmethod
     def list_keys(self, prefix: str) -> list[str]: ...
 
     @abstractmethod

@@ -21,6 +21,8 @@ def load_config() -> dict:
         "R2_BUCKET": os.environ.get("R2_BUCKET", ""),
         "R2_ENDPOINT": os.environ.get("R2_ENDPOINT", ""),
         "MAX_UPLOAD_MB": int(os.environ.get("MAX_UPLOAD_MB", "4096")),
+        "ANTHROPIC_API_KEY": os.environ.get("ANTHROPIC_API_KEY", ""),
+        "ANALYSIS_MODEL": os.environ.get("ANALYSIS_MODEL", "claude-sonnet-5-5"),
     }
     return cfg
 
@@ -35,6 +37,15 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.config.update(cfg)
     app.config["MAX_CONTENT_LENGTH"] = cfg["MAX_UPLOAD_MB"] * 1024 * 1024
     app.extensions["storage"] = make_storage(cfg)
+
+    # 素材解析AI。テストでは CLASSIFIER を差し替える
+    from .analysis import claude_classifier
+    if cfg.get("CLASSIFIER"):
+        app.extensions["classifier"] = cfg["CLASSIFIER"]
+    elif cfg["ANTHROPIC_API_KEY"]:
+        app.extensions["classifier"] = claude_classifier(cfg["ANTHROPIC_API_KEY"], cfg["ANALYSIS_MODEL"])
+    else:
+        app.extensions["classifier"] = None
 
     @app.before_request
     def _auth():

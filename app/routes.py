@@ -5,6 +5,7 @@ from urllib.parse import unquote
 from flask import (Blueprint, abort, current_app, jsonify, redirect, render_template,
                    request, send_file, url_for)
 
+from . import analysis as A
 from . import materials as M
 from .storage import LocalStorage
 
@@ -37,12 +38,55 @@ def project(pid):
     p = M.get_project(store(), pid)
     if not p:
         abort(404)
-    mats = M.list_materials(store(), pid)
+    mats = _with_urls(M.list_materials(store(), pid))
+    return render_template("project.html", project=p, materials=mats,
+                           categories=M.CATEGORIES, steps=A.PROCESS_STEPS,
+                           ai_ready=current_app.extensions.get("classifier") is not None,
+                           backend=store().name)
+
+
+def _with_urls(mats):
     for m in mats:
         if m["status"] == "uploaded":
             m["preview_url"] = store().download_url(m["key"])
-    return render_template("project.html", project=p, materials=mats,
-                           categories=M.CATEGORIES, backend=store().name)
+        frames = m.get("frames") or []
+        if frames:
+            best = (m.get("ai") or {}).get("best_frame", 0)
+            m["thumb_url"] = store().download_url(frames[min(best, len(frames) - 1)]["key"])
+        m["final_category"] = A.final_category(m)
+        m["final_step"] = A.final_step(m)
+    return mats
+
+
+@bp.get("/projects/<pid>/timeline")
+def timeline(pid):
+    p = M.get_project(store(), pid)
+    if not p:
+        abort(404)
+    org = A.organize(_with_urls(M.list_materials(store(), pid)))
+    return render_template("timeline.html", project=p, org=org, categories=M.CATEGORIES,
+                           backend=store().name)
+
+
+@bp.post("/api/projects/<pid>/materials/<mid>/analyze")
+def api_analyze(pid, mid):
+    clf = current_app.extensions.get("classifier")
+    if clf is None:
+        return jsonify(error="AI解析の設定がありません(.env の ANTHROPIC_API_KEY)"), 400
+    try:
+        m = A.analyze_material(store(), pid, mid, clf)
+    except A.AnalysisError as e:
+        return jsonify(error=str(e)), 400
+    return jsonify(material={"id": m["id"], "ai": m["ai"]})
+
+
+@bp.post("/api/projects/<pid>/materials/<mid>/update")
+def api_update(pid, mid):
+    try:
+        m = A.update_material(store(), pid, mid, request.get_json(force=True) or {})
+    except A.AnalysisError as e:
+        return jsonify(error=str(e)), 400
+    return jsonify(material={"id": m["id"], "manual": m["manual"]})
 
 
 @bp.post("/api/projects/<pid>/uploads")

@@ -49,6 +49,26 @@ button:disabled { opacity: .5; }
 .progress { list-style: none; padding: 0; margin: 0; font-size: 13px; color: var(--silver); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tile .meta .badge { align-self: flex-start; }
+.tile.saved { border-color: var(--silver); }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.badge.strong { background: var(--white); color: var(--black); border-color: var(--white); }
+.badge.err { border-color: var(--err); color: var(--err); }
+.edit { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.edit select { font-size: 13px; padding: 6px; }
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn-ghost { font-size: 13px; text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.card.slim { padding: 12px; margin: 0 0 12px; }
+.card.slim button { width: 100%; }
+.warnbox { border-color: var(--warn); }
+.warnbox ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.pair { margin-bottom: 16px; }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ba img, .ba .ph { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 6px; background: #000; display: flex; align-items: center; justify-content: center; color: var(--gray); }
+.ba .label { font-size: 11px; letter-spacing: .2em; color: var(--silver); margin-bottom: 4px; }
+.steps { list-style: none; padding: 0; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 72px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); counter-increment: s; }
+.steps li::before { content: counter(s); color: var(--gray); font-size: 13px; text-align: right; }
+.steps img, .steps .small-ph { width: 72px; height: 96px; object-fit: cover; border-radius: 4px; background: #000; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--gray); }
 .tile { background: var(--ink); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .tile img, .tile video, .tile .ph { width: 100%; aspect-ratio: 9/16; object-fit: cover; background: #000; display: block; }
 .tile .ph { display: flex; align-items: center; justify-content: center; color: var(--gray); }

@@ -39,11 +39,28 @@
 </section>
 
 <section>
-  <h2>素材 {{ materials|length }}件</h2>
+  <div class="head-row">
+    <h2>素材 {{ materials|length }}件</h2>
+    <a class="btn-ghost" href="{{ url_for('main.timeline', pid=project.id) }}">施術工程を見る →</a>
+  </div>
+  {% if materials %}
+  <div class="card slim">
+    {% if ai_ready %}
+      <button id="analyze-all" data-pid="{{ project.id }}"
+        data-ids="{{ materials|selectattr('status', 'equalto', 'uploaded')|rejectattr('ai')|map(attribute='id')|join(',') }}">
+        未解析の素材をAIで分類する</button>
+      <p id="analyze-msg" class="muted small">AIの分類はあとから下の欄で直せます。</p>
+    {% else %}
+      <p class="muted small">AI解析は未設定です(.env の ANTHROPIC_API_KEY)。下の欄で手動分類はできます。</p>
+    {% endif %}
+  </div>
+  {% endif %}
   <div class="grid">
   {% for m in materials %}
-    <div class="tile">
-      {% if m.preview_url and m.kind == 'image' and m.ext not in ['.heic', '.heif'] %}
+    <div class="tile" data-mid="{{ m.id }}" data-pid="{{ project.id }}">
+      {% if m.thumb_url %}
+        <img src="{{ m.thumb_url }}" alt="" loading="lazy">
+      {% elif m.preview_url and m.kind == 'image' and m.ext not in ['.heic', '.heif'] %}
         <img src="{{ m.preview_url }}" alt="" loading="lazy">
       {% elif m.preview_url and m.kind == 'video' %}
         <video src="{{ m.preview_url }}#t=0.5" preload="metadata" muted playsinline controls></video>
@@ -51,8 +68,32 @@
         <div class="ph">{{ '動画' if m.kind == 'video' else '写真' }}</div>
       {% endif %}
       <div class="meta">
-        <span class="badge">{{ categories.get(m.category_ai or m.category_hint, '未分類') }}</span>
-        {% if m.status != 'uploaded' %}<span class="badge warn">未完了</span>{% endif %}
+        <div class="badges">
+          <span class="badge strong">{{ categories.get(m.final_category, '未分類') }}</span>
+          {% if m.final_step %}<span class="badge">{{ m.final_step }}</span>{% endif %}
+          {% if m.ai and (m.ai.face_visible or m.ai.personal_info_visible) %}<span class="badge err">顔・個人情報</span>{% endif %}
+          {% if m.manual and m.manual.category %}<span class="badge">手動修正</span>{% elif m.ai %}<span class="badge">AI {{ (m.ai.confidence * 100)|int }}%</span>{% endif %}
+          {% if m.status != 'uploaded' %}<span class="badge warn">未完了</span>{% endif %}
+        </div>
+        {% if m.ai %}
+          <div class="small">{{ m.ai.description }}</div>
+          {% if m.ai.hair_observation %}<div class="muted small">髪: {{ m.ai.hair_observation }}</div>{% endif %}
+          {% if m.ai.visible_text %}<div class="muted small">写っている文字: {{ m.ai.visible_text }}</div>{% endif %}
+        {% endif %}
+        {% if m.status == 'uploaded' %}
+        <div class="edit">
+          <select class="fix-category">
+            {% for k, v in categories.items() if k != 'unknown' %}
+              <option value="{{ k }}" {{ 'selected' if k == m.final_category }}>{{ v }}</option>
+            {% endfor %}
+          </select>
+          <select class="fix-step">
+            <option value="">工程を選ぶ</option>
+            {% for s in steps %}<option {{ 'selected' if s == m.final_step }}>{{ s }}</option>{% endfor %}
+          </select>
+          <label class="check small"><input type="checkbox" class="fix-excluded" {{ 'checked' if m.manual and m.manual.excluded }}> 動画に使わない</label>
+        </div>
+        {% endif %}
         <div class="muted small">{{ m.original_name }}</div>
         {% if m.probe %}<div class="muted small">{% if m.kind == 'video' and m.probe.duration %}{{ m.probe.duration }}秒 ・ {% endif %}{{ m.probe.width }}×{{ m.probe.height }}({{ m.probe.orientation }})</div>{% endif %}
         <div class="muted small">同意: {{ m.consent.note }}</div>
@@ -65,4 +106,5 @@
 </section>
 
 <script src="{{ url_for('static', filename='upload.js') }}"></script>
+<script src="{{ url_for('static', filename='analyze.js') }}"></script>
 {% endblock %}

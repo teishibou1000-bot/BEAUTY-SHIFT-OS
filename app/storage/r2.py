@@ -57,6 +57,23 @@ class R2Storage(Storage):
         r.raise_for_status()
         return r.json()
 
+    def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        r = self._request("PUT", key, body=data, headers={"content-type": content_type})
+        r.raise_for_status()
+
+    def get_bytes(self, key: str) -> bytes | None:
+        # 大きな動画も扱うので署名付きURLからストリームで取得
+        r = requests.get(self.download_url(key, 600), timeout=600)
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.content
+
+    def delete(self, key: str) -> None:
+        r = self._request("DELETE", key)
+        if r.status_code not in (200, 204, 404):
+            r.raise_for_status()
+
     def list_keys(self, prefix: str) -> list[str]:
         keys: list[str] = []
         token = None

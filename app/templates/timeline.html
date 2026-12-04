@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}施術工程 | {{ project.title }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('main.project', pid=project.id) }}">← 素材一覧</a></p>
+<h1>施術工程の整理</h1>
+<p class="muted">{{ project.title }}</p>
+
+{% if org.warnings %}
+<section class="card warnbox">
+  <h2>確認が必要なこと</h2>
+  <ul>{% for w in org.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section>
+  <h2>ビフォーアフター</h2>
+  {% for g in org.pairs %}
+    <div class="pair">
+      <div class="muted small">{{ g.customer_code }}</div>
+      <div class="ba">
+        <div><div class="label">BEFORE</div>
+          {% for m in g.before %}{% if m.thumb_url or m.preview_url %}<img src="{{ m.thumb_url or m.preview_url }}" alt="">{% endif %}{% else %}<div class="ph">なし</div>{% endfor %}
+        </div>
+        <div><div class="label">AFTER</div>
+          {% for m in g.after %}{% if m.thumb_url or m.preview_url %}<img src="{{ m.thumb_url or m.preview_url }}" alt="">{% endif %}{% else %}<div class="ph">なし</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">ビフォー・アフターの素材がまだありません。</p>
+  {% endfor %}
+</section>
+
+<section>
+  <h2>動画の並び(工程順)</h2>
+  <ol class="steps">
+  {% for m in org.timeline %}
+    <li>
+      {% if m.thumb_url %}<img src="{{ m.thumb_url }}" alt="">{% else %}<div class="ph small-ph">{{ '動画' if m.kind == 'video' else '写真' }}</div>{% endif %}
+      <div>
+        <div><span class="badge strong">{{ categories.get(m.final_category, '未分類') }}</span>
+          {% if m.final_step %}<span class="badge">{{ m.final_step }}</span>{% endif %}</div>
+        <div class="small">{{ (m.ai or {}).get('description') or m.original_name }}</div>
+        <div class="muted small">{{ m.original_name }}{% if m.probe and m.kind == 'video' %} ・ {{ m.probe.duration }}秒{% endif %}{% if m.captured_at %} ・ {{ m.captured_at[:16].replace('T', ' ') }}{% endif %}</div>
+      </div>
+    </li>
+  {% else %}
+    <p class="muted">使える素材がまだありません。</p>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}
