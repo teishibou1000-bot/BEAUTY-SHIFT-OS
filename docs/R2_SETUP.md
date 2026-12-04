@@ -1,6 +1,8 @@
 # Cloudflare R2 の設定手順(初心者向け)
 
-所要時間: 15〜20分。パソコンのブラウザで行うのがおすすめです。
+所要時間: 15〜20分。iPhoneのSafariだけで設定できます。
+
+手順4(CORS)は、Renderに公開してアプリのURLが決まってから行います。
 
 > アクセスキーとシークレットキーは、チャットやメール、Notionに貼らないでください。
 > `.env` ファイルにだけ書きます。
@@ -61,33 +63,32 @@ iPhoneのブラウザから直接R2へ送るために必要です。
    - シークレットアクセスキー(Secret Access Key)
    - S3エンドポイント `https://<アカウントID>.r2.cloudflarestorage.com` の `<アカウントID>` 部分
 
-## 6. `.env` に設定する
+## 6. 控えた値を安全に保管する(iPhoneだけで作業する場合)
 
-プロジェクトのフォルダで:
+`.env` ファイルは使いません。値は次の Render の設定画面に直接貼ります。それまでの間は:
 
-```
-cp .env.example .env
-```
+- iPhoneの「パスワード」アプリ(または「メモ」をロックしたもの)に保管する
+- チャット・メール・Notion・LINEには貼らない
 
-`.env` をテキストエディタで開いて、次を書き換えて保存:
+Renderに入れる名前と値の対応:
 
-```
-STORAGE_BACKEND=r2
-R2_ACCOUNT_ID=(アカウントID)
-R2_ACCESS_KEY_ID=(アクセスキーID)
-R2_SECRET_ACCESS_KEY=(シークレットアクセスキー)
-R2_BUCKET=beauty-shift-media
-```
+| Renderの名前 | 入れる値 |
+|---|---|
+| `R2_ACCOUNT_ID` | アカウントID |
+| `R2_ACCESS_KEY_ID` | アクセスキーID |
+| `R2_SECRET_ACCESS_KEY` | シークレットアクセスキー |
+| `R2_BUCKET` | `beauty-shift-media` |
 
-`.env` は `.gitignore` に入っているので、GitHubには送られません。
+(Macで動かす場合は、従来どおり `.env` に同じ名前で書き、`python scripts/check_r2.py` で確認できます)
 
 ## 7. つながったか確認する
 
-```
-python scripts/check_r2.py
-```
+Renderに公開した後、アプリの一覧画面の下にある「設定チェック」を開いて「チェックする」を押します。
 
-「R2 接続OK」と出れば完了です。エラーが出たら、表示された内容を(キーの値は伏せて)教えてください。
+- 「保存先(R2)」が ✓ → キーとバケットは正しい
+- 「iPhoneからのアップロード(CORS)」が ✓ → 手順4のCORSも正しい
+
+ここで ✕ が出たら、表示された文章を(キーの値は伏せて)教えてください。
 
 ## 困ったとき
 

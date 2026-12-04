@@ -95,3 +95,15 @@ def test_password_protects_pages(tmp_path):
     import base64
     ok = c.get("/", headers={"Authorization": "Basic " + base64.b64encode(b"u:pw").decode()})
     assert ok.status_code == 200
+
+
+def test_settings_check_page(client):
+    assert client.get("/settings").status_code == 200
+    r = client.post("/api/settings/check").get_json()
+    assert r["storage"]["ok"] is False and "ローカル" in r["storage"]["detail"]   # 本番はR2にする
+    assert r["claude"]["ok"] is False and "ANTHROPIC_API_KEY" in r["claude"]["detail"]
+    assert r["editor"]["ok"] is True
+    t = client.post("/api/settings/upload-test").get_json()
+    assert client.put(t["upload"]["url"], data=b"ok").status_code == 200
+    assert client.post("/api/settings/upload-test/done/" + t["key"]).get_json()["ok"] is True
+    assert client.post("/api/settings/upload-test/done/projects/x").status_code == 400

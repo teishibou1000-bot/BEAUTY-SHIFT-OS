@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}設定チェック | BEAUTY SHIFT OS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('main.index') }}">← 一覧</a></p>
+<h1>設定チェック</h1>
+<p class="muted small">ボタンを押すと、クラウドの設定が正しいか順番に確認します。キーの値は表示しません。</p>
+
+<section class="card">
+  <button id="run-check">チェックする</button>
+  <ul class="checks" id="checks">
+    <li data-k="password"><span class="mark">・</span><div><b>パスワード保護</b><div class="small muted d"></div></div></li>
+    <li data-k="storage"><span class="mark">・</span><div><b>保存先(R2)</b><div class="small muted d"></div></div></li>
+    <li data-k="upload"><span class="mark">・</span><div><b>iPhoneからのアップロード(CORS)</b><div class="small muted d"></div></div></li>
+    <li data-k="claude"><span class="mark">・</span><div><b>Claude API</b><div class="small muted d"></div></div></li>
+    <li data-k="editor"><span class="mark">・</span><div><b>動画編集</b><div class="small muted d"></div></div></li>
+  </ul>
+</section>
+
+<script>
+(function () {
+  const btn = document.getElementById("run-check");
+  const set = (k, r) => {
+    const li = document.querySelector(`#checks li[data-k="${k}"]`);
+    li.querySelector(".mark").textContent = r === null ? "…" : (r.ok ? "✓" : "✕");
+    li.className = r === null ? "" : (r.ok ? "ok" : "ng");
+    li.querySelector(".d").textContent = r === null ? "確認中" : r.detail;
+  };
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    ["password", "storage", "upload", "claude", "editor"].forEach((k) => set(k, null));
+    try {
+      const r = await (await fetch("/api/settings/check", { method: "POST" })).json();
+      ["password", "storage", "claude", "editor"].forEach((k) => set(k, r[k]));
+    } catch (e) {
+      ["password", "storage", "claude", "editor"].forEach((k) => set(k, { ok: false, detail: "サーバーに接続できませんでした" }));
+    }
+    // iPhone → 保存先 へ直接送れるか
+    try {
+      const t = await (await fetch("/api/settings/upload-test", { method: "POST" })).json();
+      const put = await fetch(t.upload.url, { method: "PUT", headers: t.upload.headers, body: "ok" });
+      if (!put.ok) throw new Error("HTTP " + put.status);
+      const d = await (await fetch("/api/settings/upload-test/done/" + t.key, { method: "POST" })).json();
+      set("upload", d.ok ? { ok: true, detail: "このiPhoneから保存先へ直接送れます" } : { ok: false, detail: "送信後のファイルが見つかりません" });
+    } catch (e) {
+      set("upload", { ok: false, detail: "送れませんでした。R2のCORS設定に、このアプリのURLが入っているか確認してください(" + e.message + ")" });
+    }
+    btn.disabled = false;
+  });
+})();
+</script>
+{% endblock %}

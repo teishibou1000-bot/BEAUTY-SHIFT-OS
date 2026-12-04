@@ -121,3 +121,9 @@ details summary { color: var(--silver); cursor: pointer; margin-top: 10px; }
 [hidden] { display: none !important; }
 #render-box button, .card.slim button { width: 100%; margin-top: 10px; }
 .file-in { white-space: nowrap; }
+.checks { list-style: none; padding: 0; margin: 14px 0 0; }
+.checks li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.checks .mark { width: 22px; text-align: center; font-weight: 700; color: var(--gray); }
+.checks li.ok .mark { color: #7fc99a; }
+.checks li.ng .mark { color: var(--err); }
+.checks li.ng .d { color: var(--err); }

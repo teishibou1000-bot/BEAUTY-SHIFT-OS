@@ -77,5 +77,6 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     from .routes import bp
     from . import production  # noqa: F401  台本・録音・編集・確認の画面
+    from . import health  # noqa: F401  設定チェック
     app.register_blueprint(bp)
     return app
