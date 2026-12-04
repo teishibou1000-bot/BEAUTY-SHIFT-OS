@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} | BEAUTY SHIFT OS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('main.index') }}">← 一覧</a></p>
+<h1>{{ project.title }}</h1>
+<p class="muted">{{ project.theme }} ・ {{ project.pillar }} ・ <span class="badge">{{ project.status }}</span></p>
+
+<section class="card">
+  <h2>素材をアップロード</h2>
+  <form id="upload-form" class="stack" data-pid="{{ project.id }}">
+    <label class="drop">
+      <input type="file" id="files" multiple accept="video/*,image/*,.mov,.mp4,.m4v,.heic,.heif,.jpg,.jpeg,.png">
+      <span>iPhoneの動画・写真を選ぶ</span>
+    </label>
+
+    <label>分類(わかる場合)
+      <select id="category">
+        {% for k, v in categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+      </select>
+    </label>
+
+    <label>お客様コード(任意)
+      <input id="customer" maxlength="30" placeholder="例: C-001 ※お名前は入れないでください">
+    </label>
+
+    <fieldset class="consent">
+      <legend>公開同意の確認(必須)</legend>
+      <label class="check"><input type="checkbox" id="consent">
+        このお客様から、YouTubeでの公開について同意を得ています</label>
+      <label>同意の記録
+        <input id="consent-note" maxlength="300" placeholder="例: 2026/12/01 同意書あり(店舗ファイル保管)">
+      </label>
+    </fieldset>
+
+    <button type="submit" id="submit">アップロード</button>
+    <p id="message" class="muted"></p>
+    <ul id="progress" class="progress"></ul>
+  </form>
+</section>
+
+<section>
+  <h2>素材 {{ materials|length }}件</h2>
+  <div class="grid">
+  {% for m in materials %}
+    <div class="tile">
+      {% if m.preview_url and m.kind == 'image' and m.ext not in ['.heic', '.heif'] %}
+        <img src="{{ m.preview_url }}" alt="" loading="lazy">
+      {% elif m.preview_url and m.kind == 'video' %}
+        <video src="{{ m.preview_url }}#t=0.5" preload="metadata" muted playsinline controls></video>
+      {% else %}
+        <div class="ph">{{ '動画' if m.kind == 'video' else '写真' }}</div>
+      {% endif %}
+      <div class="meta">
+        <span class="badge">{{ categories.get(m.category_ai or m.category_hint, '未分類') }}</span>
+        {% if m.status != 'uploaded' %}<span class="badge warn">未完了</span>{% endif %}
+        <div class="muted small">{{ m.original_name }}</div>
+        {% if m.probe %}<div class="muted small">{% if m.kind == 'video' and m.probe.duration %}{{ m.probe.duration }}秒 ・ {% endif %}{{ m.probe.width }}×{{ m.probe.height }}({{ m.probe.orientation }})</div>{% endif %}
+        <div class="muted small">同意: {{ m.consent.note }}</div>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">まだ素材はありません。</p>
+  {% endfor %}
+  </div>
+</section>
+
+<script src="{{ url_for('static', filename='upload.js') }}"></script>
+{% endblock %}

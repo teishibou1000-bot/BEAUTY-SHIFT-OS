@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>動画企画</h1>
+
+<section class="card">
+  <h2>新しい動画を作る</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('main.create_project') }}" class="stack">
+    <label>タイトル(仮)<input name="title" required maxlength="120" placeholder="例: 白髪をぼかすブリーチレスカラー"></label>
+    <label>テーマ<input name="theme" maxlength="120" placeholder="例: ブリーチレスカラー"></label>
+    <label>チャンネルの柱
+      <select name="pillar">
+        <option>HAIR TRANSFORMATION</option>
+        <option>BEAUTY TECH</option>
+        <option>BEAUTY BUSINESS</option>
+        <option>BEAUTY SHIFT THINKING</option>
+      </select>
+    </label>
+    <button type="submit">作成する</button>
+  </form>
+</section>
+
+<section>
+  {% for p in projects %}
+  <a class="row" href="{{ url_for('main.project', pid=p.id) }}">
+    <div>
+      <div class="row-title">{{ p.title }}</div>
+      <div class="muted">{{ p.theme }} ・ {{ p.pillar }}</div>
+    </div>
+    <span class="badge">{{ p.status }}</span>
+  </a>
+  {% else %}
+  <p class="muted">まだ動画企画はありません。</p>
+  {% endfor %}
+</section>
+{% endblock %}
